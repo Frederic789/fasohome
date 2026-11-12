@@ -74,5 +74,30 @@
     "propertyFallback": "Property #{id}",
     "unknownStatus": "Unknown status"
  
-  }
+  },
+
+"AgencyDashboard": {
+  "title": "Agency Dashboard",
+  "loading": "Loading agency dashboard...",
+  "profileError": "Unable to load your agency profile.",
+  "propertiesError": "Unable to load your properties.",
+  "agency": "Agency",
+  "agencyLogo": "Agency Logo",
+  "yourAgency": "Your Agency",
+  "verified": "Verified",
+  "addProperty": "Add property",
+  "totalListings": "Total listings",
+  "approved": "Approved",
+  "pendingReview": "Pending review",
+  "yourProperties": "Your properties",
+  "manageProperties": "Manage the properties listed by your agency.",
+  "noProperties": "No properties yet",
+  "noPropertiesDescription": "Add your first property to start building your agency portfolio.",
+  "listFirstProperty": "List your first property",
+  "view": "View",
+  "edit": "Edit",
+  "pending": "Pending",
+  "rejected": "Rejected"
+}
+
 }

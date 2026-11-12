@@ -74,5 +74,30 @@
     "propertyFallback": "Bien n° {id}",
     "unknownStatus": "Statut inconnu"
 
-  }
+  },
+  
+"AgencyDashboard": {
+  "title": "Tableau de bord de l'agence",
+  "loading": "Chargement du tableau de bord de l'agence...",
+  "profileError": "Impossible de charger le profil de votre agence.",
+  "propertiesError": "Impossible de charger les biens de votre agence.",
+  "agency": "Agence",
+  "agencyLogo": "Logo de l'agence",
+  "yourAgency": "Votre agence",
+  "verified": "Vérifiée",
+  "addProperty": "Ajouter un bien",
+  "totalListings": "Total des annonces",
+  "approved": "Approuvées",
+  "pendingReview": "En attente de validation",
+  "yourProperties": "Vos biens immobiliers",
+  "manageProperties": "Gérez les biens immobiliers publiés par votre agence.",
+  "noProperties": "Aucun bien immobilier pour le moment",
+  "noPropertiesDescription": "Ajoutez votre premier bien immobilier pour commencer à constituer le portefeuille de votre agence.",
+  "listFirstProperty": "Publier votre premier bien",
+  "view": "Voir",
+  "edit": "Modifier",
+  "pending": "En attente",
+  "rejected": "Refusée"
+}
+
 }
