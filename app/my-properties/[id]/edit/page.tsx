@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import Header from "../../../components/Header";
 import { supabase } from "../../../lib/supabase";
@@ -33,6 +34,7 @@ type Property = {
 };
 
 export default function EditPropertyPage() {
+  const t = useTranslations("EditProperty");
   const router = useRouter();
   const params = useParams();
 
@@ -42,8 +44,8 @@ export default function EditPropertyPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState<"" | "loadError" | "notFoundOrUnauthorized" | "signInRequired" | "updateError">("");
+  const [successMessage, setSuccessMessage] = useState(false);
 
   useEffect(() => {
     async function loadProperty() {
@@ -68,13 +70,14 @@ export default function EditPropertyPage() {
         .maybeSingle();
 
       if (error) {
-        setErrorMessage(error.message);
+        console.error(error);
+        setErrorMessage("loadError");
         setLoading(false);
         return;
       }
 
       if (!data) {
-        setErrorMessage("Property not found or you do not own this property.");
+        setErrorMessage("notFoundOrUnauthorized");
         setLoading(false);
         return;
       }
@@ -97,7 +100,7 @@ export default function EditPropertyPage() {
 
   setSaving(true);
   setErrorMessage("");
-  setSuccessMessage("");
+  setSuccessMessage(false);
 
   const {
     data: { user },
@@ -105,7 +108,7 @@ export default function EditPropertyPage() {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    setErrorMessage("You must be signed in.");
+    setErrorMessage("signInRequired");
     setSaving(false);
     return;
   }
@@ -149,14 +152,13 @@ export default function EditPropertyPage() {
     .eq("owner_id", user.id);
 
   if (error) {
-    setErrorMessage(error.message);
+    console.error(error);
+    setErrorMessage("updateError");
     setSaving(false);
     return;
   }
 
-  setSuccessMessage(
-    "Property updated successfully and sent back for review."
-  );
+  setSuccessMessage(true);
 
   setSaving(false);
 
@@ -173,7 +175,7 @@ export default function EditPropertyPage() {
 
         <div className="mx-auto max-w-3xl px-6 py-16">
           <p className="text-gray-600">
-            Loading property...
+            {t("loading")} 
           </p>
         </div>
       </main>
@@ -187,7 +189,7 @@ export default function EditPropertyPage() {
 
         <div className="mx-auto max-w-3xl px-6 py-16">
           <p className="text-red-700">
-            {errorMessage || "Property not found."}
+            {t(errorMessage || "notFound")}
           </p>
         </div>
       </main>
@@ -206,17 +208,17 @@ export default function EditPropertyPage() {
       <section className="mx-auto max-w-3xl px-6 py-12">
         <div className="rounded-2xl bg-white p-8 shadow-sm">
           <h1 className="text-3xl font-bold text-gray-900">
-            Edit property
+            {t("title")} 
           </h1>
 
           <p className="mt-2 text-gray-600">
-            Update your listing information.
+            {t("description")} 
           </p>
 
           <form onSubmit={handleUpdate} className="mt-8 space-y-5">
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Title
+                {t("propertyTitle")} 
               </span>
 
               <input
@@ -231,7 +233,7 @@ export default function EditPropertyPage() {
             <div className="grid gap-5 md:grid-cols-2">
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Transaction type
+                  {t("transactionType")} 
                 </span>
 
                 <select
@@ -239,14 +241,14 @@ export default function EditPropertyPage() {
                   defaultValue={property.transaction_type}
                   className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
                 >
-                  <option value="sale">Sale</option>
-                  <option value="rent">Rent</option>
+                  <option value="sale">{t("sale")}</option>
+                  <option value="rent">{t("rent")}</option>
                 </select>
               </label>
 
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Property type
+                  {t("propertyType")} 
                 </span>
 
                 <select
@@ -254,18 +256,26 @@ export default function EditPropertyPage() {
                   defaultValue={property.property_type}
                   className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
                 >
-                  <option value="villa">Villa</option>
-                  <option value="house">House</option>
-                  <option value="apartment">Apartment</option>
-                  <option value="land">Land</option>
-                  <option value="commercial">Commercial</option>
+                  <option value="villa">{t("villa")}</option>
+                  <option value="house">{t("house")}</option>
+                  <option value="apartment">{t("apartment")}</option>
+                  <option value="land">{t("land")}</option>
+                  <option value="commercial">{t("commercial")}</option>
+                  {!["villa", "house", "apartment", "land", "commercial", "studio", "duplex", "shop", "office", "warehouse"].includes(property.property_type) && (
+                    <option value={property.property_type}>{property.property_type}</option>
+                  )}
+                  <option value="studio">{t("studio")}</option>
+                  <option value="duplex">{t("duplex")}</option>
+                  <option value="shop">{t("shop")}</option>
+                  <option value="office">{t("office")}</option>
+                  <option value="warehouse">{t("warehouse")}</option>
                 </select>
               </label>
             </div>
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Price
+                {t("price")} 
               </span>
 
               <input
@@ -280,7 +290,7 @@ export default function EditPropertyPage() {
             <div className="grid gap-5 md:grid-cols-2">
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  City
+                  {t("city")} 
                 </span>
 
                 <input
@@ -294,7 +304,7 @@ export default function EditPropertyPage() {
 
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Neighborhood
+                  {t("neighborhood")} 
                 </span>
 
                 <input
@@ -310,7 +320,7 @@ export default function EditPropertyPage() {
             <div className="grid gap-5 md:grid-cols-2">
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Sector
+                  {t("sector")} 
                 </span>
 
                 <input
@@ -323,7 +333,7 @@ export default function EditPropertyPage() {
 
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Landmark
+                  {t("landmark")} 
                 </span>
 
                 <input
@@ -338,7 +348,7 @@ export default function EditPropertyPage() {
             <div className="grid gap-5 md:grid-cols-3">
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Bedrooms
+                  {t("bedrooms")} 
                 </span>
 
                 <input
@@ -351,7 +361,7 @@ export default function EditPropertyPage() {
 
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Bathrooms
+                  {t("bathrooms")} 
                 </span>
 
                 <input
@@ -364,7 +374,7 @@ export default function EditPropertyPage() {
 
               <label className="block">
                 <span className="font-semibold text-gray-700">
-                  Area (m²)
+                  {t("area")} 
                 </span>
 
                 <input
@@ -378,7 +388,7 @@ export default function EditPropertyPage() {
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Description
+                {t("propertyDescription")} 
               </span>
 
               <textarea
@@ -391,7 +401,7 @@ export default function EditPropertyPage() {
 
             <div>
               <p className="font-semibold text-gray-700">
-                Amenities
+                {t("amenities")} 
               </p>
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -401,7 +411,7 @@ export default function EditPropertyPage() {
                     name="hasWater"
                     defaultChecked={property.has_water}
                   />{" "}
-                  Running water
+                  {t("runningWater")} 
                 </label>
 
                 <label>
@@ -410,7 +420,7 @@ export default function EditPropertyPage() {
                     name="hasElectricity"
                     defaultChecked={property.has_electricity}
                   />{" "}
-                  Electricity
+                  {t("electricity")} 
                 </label>
 
                 <label>
@@ -419,7 +429,7 @@ export default function EditPropertyPage() {
                     name="hasSolar"
                     defaultChecked={property.has_solar}
                   />{" "}
-                  Solar
+                  {t("solar")} 
                 </label>
 
                 <label>
@@ -428,7 +438,7 @@ export default function EditPropertyPage() {
                     name="hasParking"
                     defaultChecked={property.has_parking}
                   />{" "}
-                  Parking
+                  {t("parking")} 
                 </label>
 
                 <label>
@@ -437,7 +447,7 @@ export default function EditPropertyPage() {
                     name="hasFence"
                     defaultChecked={property.has_fence}
                   />{" "}
-                  Fence
+                  {t("fence")} 
                 </label>
 
                 <label>
@@ -446,14 +456,14 @@ export default function EditPropertyPage() {
                     name="pavedRoadAccess"
                     defaultChecked={property.paved_road_access}
                   />{" "}
-                  Paved road access
+                  {t("pavedRoad")} 
                 </label>
               </div>
             </div>
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Phone number
+                {t("phoneNumber")} 
               </span>
 
               <input
@@ -467,7 +477,7 @@ export default function EditPropertyPage() {
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                WhatsApp number
+                {t("whatsappNumber")} 
               </span>
 
               <input
@@ -480,13 +490,13 @@ export default function EditPropertyPage() {
 
             {errorMessage && (
               <div className="rounded-lg bg-red-50 p-4 text-red-700">
-                {errorMessage}
+                {t(errorMessage)}
               </div>
             )}
 
             {successMessage && (
               <div className="rounded-lg bg-green-50 p-4 text-green-700">
-                {successMessage}
+                {t("successMessage")}
               </div>
             )}
 
@@ -496,7 +506,7 @@ export default function EditPropertyPage() {
                 onClick={() => router.push("/my-properties")}
                 className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700"
               >
-                Cancel
+                {t("cancel")} 
               </button>
 
               <button
@@ -504,7 +514,7 @@ export default function EditPropertyPage() {
                 disabled={saving}
                 className="rounded-lg bg-green-700 px-6 py-3 font-semibold text-white hover:bg-green-800 disabled:opacity-60"
               >
-                {saving ? "Saving..." : "Save changes"}
+                {saving ? t("saving") : t("saveChanges")}
               </button>
             </div>
           </form>

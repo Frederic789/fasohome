@@ -1,13 +1,14 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations, useLocale } from "next-intl";
 
 import Header from "../components/Header";
 import { supabase } from "../lib/supabase";
-
 
 type Property = {
   id: number;
@@ -22,140 +23,178 @@ type Property = {
   created_at: string;
 };
 
+type ErrorKey =
+  | "loadError"
+  | "signInRequired"
+  | "deleteError"
+  | "";
+
 export default function MyPropertiesPage() {
   const router = useRouter();
+  const t = useTranslations("MyProperties");
+  const locale = useLocale();
 
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState<ErrorKey>("");
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const deletionInProgress = useRef(false);
 
   useEffect(() => {
     async function loadProperties() {
       setLoading(true);
+      setErrorMessage("");
 
+      try {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+
+        if (userError || !user) {
+          router.replace("/login");
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from("properties")
+          .select("*")
+          .eq("owner_id", user.id)
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          throw error;
+        }
+
+        setProperties(data ?? []);
+      } catch (error) {
+        console.error("Load properties error:", error);
+        setErrorMessage("loadError");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProperties();
+  }, [router]);
+
+  function getStatusLabel(status: string) {
+    switch (status) {
+      case "pending":
+        return t("pending");
+      case "approved":
+        return t("approved");
+      case "rejected":
+        return t("rejected");
+      default:
+        return status;
+    }
+  }
+
+  async function handleDelete(property: Property) {
+    if (deletionInProgress.current) return;
+
+    const confirmed = window.confirm(
+      t("deleteConfirmation")
+    );
+
+    if (!confirmed) return;
+
+    deletionInProgress.current = true;
+    setDeletingId(property.id);
+    setErrorMessage("");
+
+    try {
       const {
         data: { user },
         error: userError,
       } = await supabase.auth.getUser();
 
       if (userError || !user) {
-        router.replace("/login");
+        setErrorMessage("signInRequired");
         return;
       }
 
-      const { data, error } = await supabase
-        .from("properties")
-        .select("*")
-        .eq("owner_id", user.id)
-        .order("created_at", { ascending: false });
+      // Convert public image URLs into Storage file paths
+      const imagePaths =
+        property.image_urls
+          ?.map((url) => {
+            const marker =
+              "/storage/v1/object/public/property-images/";
 
-      if (error) {
-        setErrorMessage(error.message);
-        setLoading(false);
-        return;
+            const markerIndex = url.indexOf(marker);
+
+            if (markerIndex === -1) {
+              return null;
+            }
+
+            return url.substring(
+              markerIndex + marker.length
+            );
+          })
+          .filter(
+            (path): path is string => path !== null
+          ) ?? [];
+
+      // Delete images from Supabase Storage
+      if (imagePaths.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from("property-images")
+          .remove(imagePaths);
+
+        if (storageError) {
+          throw storageError;
+        }
       }
 
-      setProperties(data ?? []);
-      setLoading(false);
-    }
+      // Delete the property from the database
+      const { data: deletedProperty, error: deleteError } =
+        await supabase
+          .from("properties")
+          .delete()
+          .eq("id", property.id)
+          .eq("owner_id", user.id)
+          .select("id")
+          .maybeSingle();
 
-    loadProperties();
-  }, [router]);
-
- async function handleDelete(property: Property) {
-  const confirmed = window.confirm(
-    "Are you sure you want to delete this property? The property and its photos will be permanently deleted."
-  );
-
-  if (!confirmed) {
-    return;
-  }
-
-  setErrorMessage("");
-
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
-    setErrorMessage("You must be signed in.");
-    return;
-  }
-
-  try {
-    // 1. Convert public image URLs back into Storage file paths
-    const imagePaths =
-      property.image_urls
-        ?.map((url) => {
-          const marker =
-            "/storage/v1/object/public/property-images/";
-
-          const markerIndex = url.indexOf(marker);
-
-          if (markerIndex === -1) {
-            return null;
-          }
-
-          return url.substring(markerIndex + marker.length);
-        })
-        .filter((path): path is string => path !== null) ?? [];
-
-    // 2. Delete images from Supabase Storage
-    if (imagePaths.length > 0) {
-      const { error: storageError } = await supabase.storage
-        .from("property-images")
-        .remove(imagePaths);
-
-      if (storageError) {
-        throw storageError;
+      if (deleteError) {
+        throw deleteError;
       }
-    }
 
-    // 3. Delete the property from the database
-    const { error: deleteError } = await supabase
-      .from("properties")
-      .delete()
-      .eq("id", property.id)
-      .eq("owner_id", user.id);
+      if (!deletedProperty) {
+        throw new Error("No property was deleted.");
+      }
 
-    if (deleteError) {
-      throw deleteError;
-    }
-
-    // 4. Remove the card from the screen
-    setProperties((currentProperties) =>
-      currentProperties.filter(
-        (currentProperty) =>
-          currentProperty.id !== property.id
-      )
-    );
-  } catch (error) {
-    console.error("Delete property error:", error);
-
-    if (error instanceof Error) {
-      setErrorMessage(error.message);
-    } else {
-      setErrorMessage(
-        "Something went wrong while deleting the property."
+      // Remove the card from the screen
+      setProperties((currentProperties) =>
+        currentProperties.filter(
+          (currentProperty) =>
+            currentProperty.id !== property.id
+        )
       );
+    } catch (error) {
+      console.error("Delete property error:", error);
+      setErrorMessage("deleteError");
+    } finally {
+      setDeletingId(null);
+      deletionInProgress.current = false;
     }
   }
-}
 
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
 
       <section className="mx-auto max-w-7xl px-6 py-12">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
-              My properties
+              {t("title")}
             </h1>
 
             <p className="mt-2 text-gray-600">
-              Manage the properties you have submitted to FasoHome.
+              {t("description")}
             </p>
           </div>
 
@@ -163,40 +202,45 @@ export default function MyPropertiesPage() {
             href="/list-property"
             className="rounded-lg bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800"
           >
-            Add property
+            {t("addProperty")}
           </Link>
         </div>
 
         {loading && (
           <p className="mt-10 text-gray-600">
-            Loading your properties...
+            {t("loading")}
           </p>
         )}
 
         {errorMessage && (
-          <div className="mt-8 rounded-lg bg-red-50 p-4 text-red-700">
-            {errorMessage}
+          <div
+            role="alert"
+            className="mt-8 rounded-lg bg-red-50 p-4 text-red-700"
+          >
+            {t(errorMessage)}
           </div>
         )}
 
-        {!loading && !errorMessage && properties.length === 0 && (
-          <div className="mt-10 rounded-2xl border bg-white p-10 text-center">
-            <h2 className="text-xl font-bold text-gray-900">
-              You have not listed any properties yet.
-            </h2>
+        {!loading &&
+          !errorMessage &&
+          properties.length === 0 && (
+            <div className="mt-10 rounded-2xl border bg-white p-10 text-center">
+              <h2 className="text-xl font-bold text-gray-900">
+                {t("emptyTitle")}
+              </h2>
 
-            <p className="mt-2 text-gray-600">
-              Add your first property to FasoHome.
-            </p>
+              <p className="mt-2 text-gray-600">
+                {t("emptyDescription")}
+              </p>
 
-            <Link
-              href="/list-property"
-              className="mt-6 inline-block rounded-lg bg-green-700 px-6 py-3 font-semibold text-white"
-            >
-              List a property
-            </Link>
-          </div>
-        )}
+              <Link
+                href="/list-property"
+                className="mt-6 inline-block rounded-lg bg-green-700 px-6 py-3 font-semibold text-white"
+              >
+                {t("listProperty")}
+              </Link>
+            </div>
+          )}
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {properties.map((property) => (
@@ -216,8 +260,8 @@ export default function MyPropertiesPage() {
                   className="object-cover"
                 />
 
-                <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold capitalize shadow">
-                  {property.status}
+                <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold shadow">
+                  {getStatusLabel(property.status)}
                 </span>
               </div>
 
@@ -231,32 +275,38 @@ export default function MyPropertiesPage() {
                 </p>
 
                 <p className="mt-3 text-xl font-bold text-green-700">
-                  {Number(property.price).toLocaleString()} FCFA
+                  {Number(property.price).toLocaleString(
+                    locale
+                  )}{" "}
+                  FCFA
                 </p>
 
-                <div className="mt-5 grid grid-cols-3 gap-3">
-  <Link
-    href={`/properties/${property.id}`}
-    className="rounded-lg border border-green-700 px-4 py-3 text-center font-semibold text-green-700 hover:bg-green-50"
-  >
-    View
-  </Link>
+                <div className="mt-5 grid grid-cols-3 gap-2">
+                  <Link
+                    href={`/properties/${property.id}`}
+                    className="rounded-lg border border-green-700 px-2 py-3 text-center text-sm font-semibold text-green-700 hover:bg-green-50"
+                  >
+                    {t("view")}
+                  </Link>
 
-  <Link
-    href={`/my-properties/${property.id}/edit`}
-    className="rounded-lg bg-green-700 px-4 py-3 text-center font-semibold text-white hover:bg-green-800"
-  >
-    Edit
-  </Link>
+                  <Link
+                    href={`/my-properties/${property.id}/edit`}
+                    className="rounded-lg bg-green-700 px-2 py-3 text-center text-sm font-semibold text-white hover:bg-green-800"
+                  >
+                    {t("edit")}
+                  </Link>
 
-  <button
-    type="button"
-   onClick={() => handleDelete(property)}
-    className="rounded-lg border border-red-600 px-4 py-3 font-semibold text-red-600 hover:bg-red-50"
-  >
-    Delete
-  </button>
-</div>
+                  <button
+                    type="button"
+                    disabled={deletingId !== null}
+                    onClick={() => handleDelete(property)}
+                    className="wrap-break-word rounded-lg border border-red-600 px-2 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {deletingId === property.id
+                      ? t("deleting")
+                      : t("delete")}
+                  </button>
+                </div>
               </div>
             </article>
           ))}

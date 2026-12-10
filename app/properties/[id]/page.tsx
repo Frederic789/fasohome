@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations, getLocale } from "next-intl/server";
 import { supabase } from "../../lib/supabase";
 import Header from "../../components/Header";
 
@@ -56,6 +57,8 @@ export default async function PropertyPage({
   params,
 }: PropertyPageProps) {
   const { id } = await params;
+  const t = await getTranslations("PropertyDetails");
+  const locale = await getLocale();
 
   const { data, error } = await supabase
     .from("properties")
@@ -110,7 +113,7 @@ if (property.owner_id) {
           href="/#properties"
           className="text-sm font-semibold text-green-700 hover:underline"
         >
-          ← Back to properties
+          ← {t("backToProperties")}
         </Link>
 
         <div className="mt-6">
@@ -141,7 +144,7 @@ if (property.owner_id) {
               >
                 <Image
                   src={imageUrl}
-                  alt={`${property.title} photo ${index + 1}`}
+                  alt={`${property.title} — photo ${index + 1}`}
                   fill
                   sizes={
                     index === 0
@@ -170,29 +173,29 @@ if (property.owner_id) {
           <div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <DetailBox
-                label="Price"
-                value={`${Number(property.price).toLocaleString()} FCFA`}
+                label={t("price")}
+                value={`${Number(property.price).toLocaleString(locale === "fr" ? "fr-FR" : "en-US")} FCFA`}
               />
 
               <DetailBox
-                label="Bedrooms"
+                label={t("bedrooms")}
                 value={String(property.bedrooms)}
               />
 
               <DetailBox
-                label="Bathrooms"
+                label={t("bathrooms")}
                 value={String(property.bathrooms)}
               />
 
               <DetailBox
-                label="Area"
+                label={t("area")}
                 value={`${property.area} m²`}
               />
             </div>
 
             <section className="mt-10">
               <h2 className="text-2xl font-bold text-gray-900">
-                About this property
+                {t("about")}
               </h2>
 
               <p className="mt-4 max-w-3xl leading-8 text-gray-600">
@@ -202,7 +205,7 @@ if (property.owner_id) {
 
             <section className="mt-10">
               <h2 className="text-2xl font-bold text-gray-900">
-                Location
+                {t("location")}
               </h2>
 
               <div className="mt-4 rounded-2xl border bg-white p-6">
@@ -212,13 +215,13 @@ if (property.owner_id) {
 
                 {property.sector && (
                   <p className="mt-2 text-gray-600">
-                    Sector: {property.sector}
+                    {t("sector")}: {property.sector}
                   </p>
                 )}
 
                 {property.landmark && (
                   <p className="mt-2 text-gray-600">
-                    Nearby landmark: {property.landmark}
+                    {t("nearbyLandmark")}: {property.landmark}
                   </p>
                 )}
               </div>
@@ -226,37 +229,37 @@ if (property.owner_id) {
 
             <section className="mt-10">
               <h2 className="text-2xl font-bold text-gray-900">
-                Amenities
+                {t("amenities")}
               </h2>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <Feature
-                  label="Running water"
+                  label={t("runningWater")}
                   available={property.has_water}
                 />
 
                 <Feature
-                  label="Electricity"
+                  label={t("electricity")}
                   available={property.has_electricity}
                 />
 
                 <Feature
-                  label="Solar installation"
+                  label={t("solar")}
                   available={property.has_solar}
                 />
 
                 <Feature
-                  label="Parking"
+                  label={t("parking")}
                   available={property.has_parking}
                 />
 
                 <Feature
-                  label="Walled or fenced"
+                  label={t("fence")}
                   available={property.has_fence}
                 />
 
                 <Feature
-                  label="Paved-road access"
+                  label={t("pavedRoad")}
                   available={property.paved_road_access}
                 />
               </div>
@@ -265,38 +268,36 @@ if (property.owner_id) {
 
           <aside className="h-fit rounded-2xl border bg-white p-6 shadow-sm lg:sticky lg:top-6">
             <p className="text-sm font-semibold text-gray-500">
-              Listed price
+              {t("listedPrice")}
             </p>
 
             <p className="mt-2 text-3xl font-bold text-gray-900">
-              {Number(property.price).toLocaleString()} FCFA
+              {Number(property.price).toLocaleString(locale === "fr" ? "fr-FR" : "en-US")} FCFA
             </p>
 
             <p className="mt-2 text-sm capitalize text-gray-500">
-              For {property.transaction_type}
+              {["sale", "sell", "buy", "vente"].includes(property.transaction_type.toLowerCase()) ? t("forSale") : ["rent", "rental", "location"].includes(property.transaction_type.toLowerCase()) ? t("forRent") : property.transaction_type}
             </p>
 
             
 <div className="mt-6 border-t pt-6">
   <h3 className="text-xl font-bold text-gray-900">
-    Interested in this property?
+    {t("interested")}
   </h3>
 
   <p className="mt-3 text-sm leading-6 text-gray-600">
-    FasoHome will help you arrange a property visit,
-    communicate with the seller, negotiate the price,
-    and coordinate the purchase process.
+    {t("inquiryDescription")}
   </p>
 
   <Link
     href={`/properties/${property.id}/inquire`}
     className="mt-6 block rounded-lg bg-green-700 px-5 py-4 text-center font-bold text-white transition hover:bg-green-800"
   >
-    I&apos;m interested in this property →
+    {t("inquiryButton")} →
   </Link>
 
   <p className="mt-4 text-center text-xs leading-5 text-gray-500">
-    Your inquiry will be sent directly to the FasoHome team.
+    {t("inquiryNotice")}
   </p>
 </div>
 
@@ -305,7 +306,7 @@ if (property.owner_id) {
             {agency && (
   <div className="mt-6 border-t pt-6">
     <p className="text-sm font-semibold text-gray-500">
-      Listed by
+      {t("listedBy")}
     </p>
 
     <div className="mt-4 flex items-center gap-4">
@@ -321,7 +322,7 @@ if (property.owner_id) {
         </div>
       ) : (
         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-green-100 text-sm font-bold text-green-800">
-          Agency
+          {t("agency")}
         </div>
       )}
 
@@ -333,7 +334,7 @@ if (property.owner_id) {
 
           {agency.is_verified && (
             <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-bold text-blue-800">
-              ✓ Verified
+              ✓ {t("verified")}
             </span>
           )}
         </div>
@@ -350,14 +351,13 @@ if (property.owner_id) {
       href={`/agencies/${agency.id}`}
       className="mt-4 block w-full rounded-lg border border-green-700 px-5 py-3 text-center font-bold text-green-700 hover:bg-green-50"
     >
-      View Agency
+      {t("viewAgency")}
     </Link>
   </div>
 )}
 
             <p className="mt-5 text-xs leading-5 text-gray-500">
-              Never send money before confirming the property,
-              advertiser, and relevant documents.
+              {t("safetyNotice")}
             </p>
           </aside>
         </div>

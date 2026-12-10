@@ -2,16 +2,17 @@
 import { supabase } from "../lib/supabase";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import Image from "next/image";
+import { useTranslations } from "next-intl";
 import Header from "../components/Header";
 
 
 
 
 export default function ListPropertyPage() {
+  const t = useTranslations("ListProperty");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-const [errorMessage, setErrorMessage] = useState("");
+const [errorMessage, setErrorMessage] = useState<"" | "signInRequired" | "submissionError">("");
 
 async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -29,7 +30,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    setErrorMessage("You must be signed in to list a property.");
+    setErrorMessage("signInRequired");
     setSubmitting(false);
     return;
   }
@@ -135,13 +136,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   } catch (error) {
     console.error(error);
 
-    if (error instanceof Error) {
-      setErrorMessage(error.message);
-    } else {
-      setErrorMessage(
-        "Something went wrong while submitting the property."
-      );
-    }
+    setErrorMessage("submissionError");
   } finally {
     setSubmitting(false);
   }
@@ -156,15 +151,15 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
           </div>
 
           <h1 className="mt-6 text-3xl font-bold text-gray-900">
-            Property submitted
+            {t("successTitle")}
           </h1>
 
           <p className="mt-4 leading-7 text-gray-600">
-            Thank you. Your property information has been received for review.
+            {t("successDescription")}
           </p>
 
          <p className="mt-2 text-sm text-gray-500">
-  Your listing has been saved and is awaiting review before publication.
+  {t("reviewNotice")}
 </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -173,14 +168,14 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
               onClick={() => setSubmitted(false)}
               className="rounded-lg bg-green-700 px-6 py-3 font-bold text-white hover:bg-green-800"
             >
-              Submit another property
+              {t("submitAnother")}
             </button>
 
             <Link
               href="/"
               className="rounded-lg border border-gray-300 px-6 py-3 font-bold text-gray-700 hover:bg-gray-50"
             >
-              Return home
+              {t("returnHome")}
             </Link>
           </div>
         </div>
@@ -197,16 +192,15 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
       <section className="mx-auto max-w-4xl px-6 py-12">
         <div className="mb-8">
           <p className="font-semibold uppercase tracking-widest text-green-700">
-            Property submission
+            {t("eyebrow")}
           </p>
 
           <h1 className="mt-3 text-4xl font-bold text-gray-900">
-            List your property
+            {t("title")}
           </h1>
 
           <p className="mt-4 max-w-2xl leading-7 text-gray-600">
-            Provide accurate information to help buyers and renters understand
-            your property.
+            {t("description")}
           </p>
         </div>
 
@@ -216,50 +210,50 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         >
           <FormSection
             number="1"
-            title="Basic information"
-            description="Tell us what kind of property you are listing."
+            title={t("basicInformation")}
+            description={t("basicInformationDescription")}
           >
             <div className="grid gap-6 md:grid-cols-2">
-              <FormField label="Property title">
+              <FormField label={t("propertyTitle")}>
                 <input
                   type="text"
                   name="title"
                   required
-                  placeholder="Example: Modern villa in Ouaga 2000"
+                  placeholder={t("propertyTitlePlaceholder")}
                   className={inputStyles}
                 />
               </FormField>
 
-              <FormField label="Listing type">
+              <FormField label={t("listingType")}>
                 <select name="transactionType" required className={inputStyles}>
-                  <option value="">Select an option</option>
-                  <option value="sale">For sale</option>
-                  <option value="rent">For rent</option>
+                  <option value="">{t("selectOption")}</option>
+                  <option value="sale">{t("forSale")}</option>
+                  <option value="rent">{t("forRent")}</option>
                 </select>
               </FormField>
 
-              <FormField label="Property type">
+              <FormField label={t("propertyType")}>
                 <select name="propertyType" required className={inputStyles}>
-                  <option value="">Select a property type</option>
-                  <option value="villa">Villa</option>
-                  <option value="apartment">Apartment</option>
-                  <option value="studio">Studio</option>
-                  <option value="duplex">Duplex</option>
-                  <option value="house">House</option>
-                  <option value="land">Land</option>
-                  <option value="shop">Shop</option>
-                  <option value="office">Office</option>
-                  <option value="warehouse">Warehouse</option>
+                  <option value="">{t("selectPropertyType")}</option>
+                  <option value="villa">{t("villa")}</option>
+                  <option value="apartment">{t("apartment")}</option>
+                  <option value="studio">{t("studio")}</option>
+                  <option value="duplex">{t("duplex")}</option>
+                  <option value="house">{t("house")}</option>
+                  <option value="land">{t("land")}</option>
+                  <option value="shop">{t("shop")}</option>
+                  <option value="office">{t("office")}</option>
+                  <option value="warehouse">{t("warehouse")}</option>
                 </select>
               </FormField>
 
-              <FormField label="Price in FCFA">
+              <FormField label={t("price")}>
                 <input
                   type="number"
                   name="price"
                   min="0"
                   required
-                  placeholder="Example: 45000000"
+                  placeholder={t("pricePlaceholder")}
                   className={inputStyles}
                 />
               </FormField>
@@ -268,47 +262,47 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 
           <FormSection
             number="2"
-            title="Location"
-            description="Use the city, neighborhood, sector, and nearest landmark."
+            title={t("location")}
+            description={t("locationDescription")}
           >
             <div className="grid gap-6 md:grid-cols-2">
-              <FormField label="City">
+              <FormField label={t("city")}>
                 <select name="city" required className={inputStyles}>
-                  <option value="">Select a city</option>
+                  <option value="">{t("selectCity")}</option>
                   <option value="Ouagadougou">Ouagadougou</option>
                   <option value="Bobo-Dioulasso">Bobo-Dioulasso</option>
                   <option value="Koudougou">Koudougou</option>
                   <option value="Banfora">Banfora</option>
                   <option value="Ouahigouya">Ouahigouya</option>
                   <option value="Kaya">Kaya</option>
-                  <option value="other">Other city</option>
+                  <option value="other">{t("otherCity")}</option>
                 </select>
               </FormField>
 
-              <FormField label="Neighborhood">
+              <FormField label={t("neighborhood")}>
                 <input
                   type="text"
                   name="neighborhood"
                   required
-                  placeholder="Example: Karpala"
+                  placeholder={t("neighborhoodPlaceholder")}
                   className={inputStyles}
                 />
               </FormField>
 
-              <FormField label="Sector">
+              <FormField label={t("sector")}>
                 <input
                   type="text"
                   name="sector"
-                  placeholder="Example: Sector 51"
+                  placeholder={t("sectorPlaceholder")}
                   className={inputStyles}
                 />
               </FormField>
 
-              <FormField label="Nearest landmark">
+              <FormField label={t("landmark")}>
                 <input
                   type="text"
                   name="landmark"
-                  placeholder="Example: Near SIAO"
+                  placeholder={t("landmarkPlaceholder")}
                   className={inputStyles}
                 />
               </FormField>
@@ -317,11 +311,11 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 
           <FormSection
             number="3"
-            title="Property details"
-            description="Add the property's size and main characteristics."
+            title={t("propertyDetails")}
+            description={t("propertyDetailsDescription")}
           >
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <FormField label="Bedrooms">
+              <FormField label={t("bedrooms")}>
                 <input
                   type="number"
                   name="bedrooms"
@@ -331,7 +325,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
                 />
               </FormField>
 
-              <FormField label="Bathrooms">
+              <FormField label={t("bathrooms")}>
                 <input
                   type="number"
                   name="bathrooms"
@@ -341,24 +335,24 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
                 />
               </FormField>
 
-              <FormField label="Area in m²">
+              <FormField label={t("area")}>
                 <input
                   type="number"
                   name="area"
                   min="0"
                   required
-                  placeholder="Example: 350"
+                  placeholder={t("areaPlaceholder")}
                   className={inputStyles}
                 />
               </FormField>
             </div>
 
-            <FormField label="Property description">
+            <FormField label={t("propertyDescription")}>
               <textarea
                 name="description"
                 required
                 rows={6}
-                placeholder="Describe the property, road access, condition, rooms, courtyard, security, and other important information."
+                placeholder={t("propertyDescriptionPlaceholder")}
                 className={inputStyles}
               />
             </FormField>
@@ -366,28 +360,28 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 
           <FormSection
             number="4"
-            title="Features"
-            description="Select the services and features available at the property."
+            title={t("features")}
+            description={t("featuresDescription")}
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <CheckboxField name="hasWater" label="Running water" />
-              <CheckboxField name="hasElectricity" label="Electricity" />
-              <CheckboxField name="hasSolar" label="Solar installation" />
-              <CheckboxField name="hasParking" label="Parking" />
-              <CheckboxField name="hasFence" label="Walled or fenced property" />
+              <CheckboxField name="hasWater" label={t("runningWater")} />
+              <CheckboxField name="hasElectricity" label={t("electricity")} />
+              <CheckboxField name="hasSolar" label={t("solar")} />
+              <CheckboxField name="hasParking" label={t("parking")} />
+              <CheckboxField name="hasFence" label={t("fence")} />
               <CheckboxField
                 name="pavedRoadAccess"
-                label="Paved-road access"
+                label={t("pavedRoad")}
               />
             </div>
           </FormSection>
 
           <FormSection
             number="5"
-            title="Pictures and contact"
-            description="Add property pictures and advertiser contact information."
+            title={t("picturesAndContact")}
+            description={t("picturesAndContactDescription")}
           >
-            <FormField label="Property pictures">
+            <FormField label={t("propertyPictures")}>
               <input
                 type="file"
                 name="images"
@@ -397,12 +391,12 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
               />
 
               <p className="mt-2 text-sm text-gray-500">
-                You may select multiple JPG, PNG, or WebP images.
+                {t("picturesNotice")}
               </p>
             </FormField>
 
             <div className="grid gap-6 md:grid-cols-2">
-              <FormField label="Telephone number">
+              <FormField label={t("phoneNumber")}>
                 <input
                   type="tel"
                   name="phoneNumber"
@@ -412,7 +406,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
                 />
               </FormField>
 
-              <FormField label="WhatsApp number">
+              <FormField label={t("whatsappNumber")}>
                 <input
                   type="tel"
                   name="whatsappNumber"
@@ -424,9 +418,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
           </FormSection>
 
           <div className="mt-10 rounded-xl bg-yellow-50 p-5 text-sm leading-6 text-yellow-900">
-            By submitting this property, you confirm that the information and
-            pictures are accurate and that you have permission to advertise the
-            property.
+            {t("agreement")}
           </div>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-end">
@@ -434,12 +426,12 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
               href="/"
               className="rounded-lg border border-gray-300 px-6 py-4 text-center font-bold text-gray-700 hover:bg-gray-50"
             >
-              Cancel
+              {t("cancel")}
             </Link>
 
             {errorMessage && (
   <div className="mt-6 rounded-lg bg-red-50 p-4 text-sm font-medium text-red-700">
-    {errorMessage}
+    {t(errorMessage)}
   </div>
 )}
 
@@ -448,7 +440,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   disabled={submitting}
   className="rounded-lg bg-green-700 px-8 py-4 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
 >
-  {submitting ? "Submitting..." : "Submit property"}
+  {submitting ? t("submitting") : t("submit")}
 </button>
           </div>
         </form>

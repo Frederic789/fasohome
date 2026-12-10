@@ -3,18 +3,23 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Header from "../../../components/Header";
 import { supabase } from "../../../lib/supabase";
 
 export default function PropertyInquiryPage() {
+  const t = useTranslations("PropertyInquiry");
+
   const params = useParams();
   const router = useRouter();
   const propertyId = String(params.id);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<
+    "" | "signInRequired" | "submissionError"
+  >("");
   const [success, setSuccess] = useState(false);
 
   const [userId, setUserId] = useState("");
@@ -27,15 +32,16 @@ export default function PropertyInquiryPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-   async function loadUser() {
-  console.log("STEP 1: Starting authentication check");
+    async function loadUser() {
+      console.log("STEP 1: Starting authentication check");
 
-  const { data, error: authError } = await supabase.auth.getUser();
+      const { data, error: authError } =
+        await supabase.auth.getUser();
 
-  console.log("STEP 2: Authentication finished", {
-    signedIn: !!data.user,
-    error: authError?.message,
-  });
+      console.log("STEP 2: Authentication finished", {
+        signedIn: !!data.user,
+        error: authError?.message,
+      });
 
       if (!data.user) {
         router.replace(
@@ -70,71 +76,90 @@ export default function PropertyInquiryPage() {
     setError("");
 
     if (!userId) {
-      setError("Please sign in first.");
+      setError("signInRequired");
       return;
     }
 
     setSubmitting(true);
 
-    const { error: insertError } = await supabase
-      .from("property_inquiries")
-      .insert({
-        property_id: Number(propertyId),
-        user_id: userId,
-        full_name: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        whatsapp: whatsapp.trim() || null,
-        country_of_residence: country.trim() || null,
-        preferred_visit_date: visitDate || null,
-        message: message.trim() || null,
-      });
+    try {
+      const { error: insertError } = await supabase
+        .from("property_inquiries")
+        .insert({
+          property_id: Number(propertyId),
+          user_id: userId,
+          full_name: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          whatsapp: whatsapp.trim() || null,
+          country_of_residence: country.trim() || null,
+          preferred_visit_date: visitDate || null,
+          message: message.trim() || null,
+        });
 
-    setSubmitting(false);
+      if (insertError) {
+        console.error(
+          "Property inquiry submission error:",
+          insertError
+        );
 
-    if (insertError) {
-      setError(insertError.message);
-      return;
+        setError("submissionError");
+        return;
+      }
+
+      setSuccess(true);
+    } catch (unexpectedError) {
+      console.error(
+        "Unexpected inquiry error:",
+        unexpectedError
+      );
+
+      setError("submissionError");
+    } finally {
+      setSubmitting(false);
     }
-
-    setSuccess(true);
   }
 
+  // Loading state
   if (loading) {
     return (
       <main className="min-h-screen bg-gray-50">
         <Header />
+
         <p className="p-10 text-center text-gray-900">
-          Loading your inquiry form...
+          {t("loading")}
         </p>
       </main>
     );
   }
 
+  // Success confirmation
   if (success) {
     return (
       <main className="min-h-screen bg-gray-50">
         <Header />
+
         <section className="mx-auto max-w-xl px-6 py-20 text-center">
           <h1 className="text-3xl font-bold text-green-800">
-            Request received!
+            {t("successTitle")}
           </h1>
+
           <p className="mt-4 text-gray-600">
-            Thank you for contacting FasoHome. Our team will
-            review your inquiry and contact you to discuss
-            the property and next steps.
+            {t("successDescription")}
           </p>
+
           <Link
             href={`/properties/${propertyId}`}
             className="mt-8 inline-block rounded-lg bg-green-700 px-6 py-3 font-semibold text-white"
           >
-            Back to property
+            {t("backToProperty")}
           </Link>
         </section>
       </main>
     );
   }
 
+  // Property inquiry form
   return (
     <main className="min-h-screen bg-gray-50">
       <Header />
@@ -144,83 +169,103 @@ export default function PropertyInquiryPage() {
           href={`/properties/${propertyId}`}
           className="text-sm font-semibold text-green-700"
         >
-          ← Back to property
+          ← {t("backToProperty")}
         </Link>
 
         <div className="mt-6 rounded-2xl border bg-white p-6 shadow-sm md:p-10">
           <h1 className="text-3xl font-bold text-gray-900">
-            Interested in this property?
+            {t("title")}
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Complete this form and a FasoHome representative
-            will contact you to arrange a visit, discuss
-            the property, and assist you with the process.
+            {t("description")}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-           <Field
-  label="Full name"
-  value={fullName}
-  onChange={setFullName}
-  required
-/>
+          <form
+            onSubmit={handleSubmit}
+            className="mt-8 space-y-5"
+          >
+            <Field
+              label={t("fullName")}
+              value={fullName}
+              onChange={setFullName}
+              required
+            />
 
-<Field
-  label="Email"
-  value={email}
-  onChange={setEmail}
-  type="email"
-  required
-/>
+            <Field
+              label={t("email")}
+              value={email}
+              onChange={setEmail}
+              type="email"
+              required
+            />
 
-<Field
-  label="Phone number"
-  value={phone}
-  onChange={setPhone}
-  required
-/>
+            <Field
+              label={t("phone")}
+              value={phone}
+              onChange={setPhone}
+              type="tel"
+              required
+            />
 
-<Field
-  label="WhatsApp number"
-  value={whatsapp}
-  onChange={setWhatsapp}
-/>
+            <Field
+              label={t("whatsapp")}
+              value={whatsapp}
+              onChange={setWhatsapp}
+              type="tel"
+            />
 
-<Field
-  label="Country of residence"
-  value={country}
-  onChange={setCountry}
-/>
+            <Field
+              label={t("country")}
+              value={country}
+              onChange={setCountry}
+            />
 
-<div>
-  <label className="mb-2 block text-sm font-semibold text-gray-700">
-    Preferred visit date (optional)
-  </label>
+            <div>
+              <label
+                htmlFor="visitDate"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                {t("visitDate")}
+              </label>
+
               <input
+                id="visitDate"
                 type="date"
                 value={visitDate}
-                onChange={(e) => setVisitDate(e.target.value)}
+                onChange={(e) =>
+                  setVisitDate(e.target.value)
+                }
                 className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-500 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
-                Message (optional)
+              <label
+                htmlFor="inquiryMessage"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                {t("message")}
               </label>
+
               <textarea
+                id="inquiryMessage"
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) =>
+                  setMessage(e.target.value)
+                }
                 rows={4}
                 className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-500 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200"
-                placeholder="Tell us how we can assist you..."
+                placeholder={t("messagePlaceholder")}
               />
             </div>
 
             {error && (
-              <p role="alert" className="text-sm text-red-600">
-                {error}
+              <p
+                role="alert"
+                className="text-sm text-red-600"
+              >
+                {t(error)}
               </p>
             )}
 
@@ -229,7 +274,9 @@ export default function PropertyInquiryPage() {
               disabled={submitting}
               className="w-full rounded-lg bg-green-700 px-6 py-4 font-bold text-white hover:bg-green-800 disabled:opacity-50"
             >
-              {submitting ? "Submitting..." : "Send inquiry to FasoHome"}
+              {submitting
+                ? t("submitting")
+                : t("submit")}
             </button>
           </form>
         </div>
@@ -254,17 +301,18 @@ function Field({
   required = false,
 }: FieldProps) {
   return (
-    <div>
-      <label className="mb-2 block text-sm font-semibold text-gray-700">
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-gray-700">
         {label}
-      </label>
-     <input
-  type={type}
-  value={value}
-  onChange={(e) => onChange(e.target.value)}
-  required={required}
-  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-500 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200"
-/>
-    </div>
+      </span>
+
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
+        className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-500 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200"
+      />
+    </label>
   );
 }
