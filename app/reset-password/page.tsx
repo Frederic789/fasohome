@@ -1,26 +1,35 @@
+
 "use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import Header from "../components/Header";
 import { supabase } from "../lib/supabase";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const t = useTranslations("ResetPassword");
 
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+
+  const [errorMessage, setErrorMessage] = useState<
+    "" | "passwordTooShort" | "passwordMismatch" | "updateError"
+  >("");
+
+  const [isSuccess, setIsSuccess] = useState(false);
 
   async function handleUpdatePassword(
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
+    if (loading || isSuccess) return;
+
     setLoading(true);
     setErrorMessage("");
-    setSuccessMessage("");
+    setIsSuccess(false);
 
     const formData = new FormData(event.currentTarget);
 
@@ -30,37 +39,40 @@ export default function ResetPasswordPage() {
     ) as string;
 
     if (password.length < 8) {
-      setErrorMessage(
-        "Your password must contain at least 8 characters."
-      );
+      setErrorMessage("passwordTooShort");
       setLoading(false);
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage("The passwords do not match.");
+      setErrorMessage("passwordMismatch");
       setLoading(false);
       return;
     }
 
-    const { error } = await supabase.auth.updateUser({
-      password,
-    });
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password,
+      });
 
-    if (error) {
-      setErrorMessage(error.message);
+      if (error) {
+        console.error("Password update error:", error.message);
+        setErrorMessage("updateError");
+        return;
+      }
+
+      setIsSuccess(true);
+
+      setTimeout(() => {
+        router.push("/profile");
+        router.refresh();
+      }, 1500);
+    } catch (error) {
+      console.error("Password update error:", error);
+      setErrorMessage("updateError");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setSuccessMessage("Your password has been changed successfully.");
-
-    setLoading(false);
-
-    setTimeout(() => {
-      router.push("/profile");
-      router.refresh();
-    }, 1500);
   }
 
   return (
@@ -70,11 +82,11 @@ export default function ResetPasswordPage() {
       <section className="mx-auto max-w-lg px-6 py-14">
         <div className="rounded-2xl bg-white p-8 shadow-sm">
           <h1 className="text-3xl font-bold text-gray-900">
-            Create a new password
+            {t("title")}
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Enter a new password for your FasoHome account.
+            {t("description")}
           </p>
 
           <form
@@ -83,7 +95,7 @@ export default function ResetPasswordPage() {
           >
             <label className="block">
               <span className="font-semibold text-gray-700">
-                New password
+                {t("newPassword")}
               </span>
 
               <input
@@ -92,13 +104,14 @@ export default function ResetPasswordPage() {
                 required
                 minLength={8}
                 autoComplete="new-password"
+                disabled={loading || isSuccess}
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-700"
               />
             </label>
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Confirm new password
+                {t("confirmPassword")}
               </span>
 
               <input
@@ -107,28 +120,39 @@ export default function ResetPasswordPage() {
                 required
                 minLength={8}
                 autoComplete="new-password"
+                disabled={loading || isSuccess}
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-700"
               />
             </label>
 
             {errorMessage && (
-              <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-                {errorMessage}
+              <div
+                role="alert"
+                className="rounded-lg bg-red-50 p-4 text-sm text-red-700"
+              >
+                {t(errorMessage)}
               </div>
             )}
 
-            {successMessage && (
-              <div className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
-                {successMessage}
+            {isSuccess && (
+              <div
+                role="status"
+                className="rounded-lg bg-green-50 p-4 text-sm text-green-700"
+              >
+                {t("successMessage")}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || isSuccess}
               className="w-full rounded-lg bg-green-700 px-6 py-4 font-bold text-white hover:bg-green-800 disabled:opacity-60"
             >
-              {loading ? "Updating..." : "Update password"}
+              {isSuccess
+                ? t("redirecting")
+                : loading
+                  ? t("updating")
+                  : t("updatePassword")}
             </button>
           </form>
         </div>

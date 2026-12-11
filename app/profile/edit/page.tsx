@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 
@@ -26,6 +27,7 @@ type Profile = {
 
 export default function EditProfilePage() {
   const router = useRouter();
+  const t = useTranslations("EditProfile");
 
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -64,7 +66,7 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
         .maybeSingle();
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage("loadError");
         setLoading(false);
         return;
       }
@@ -89,7 +91,7 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
   }
 
   if (!file.type.startsWith("image/")) {
-    setErrorMessage("Please choose an image file.");
+    setErrorMessage("invalidImage");
     event.target.value = "";
     return;
   }
@@ -97,7 +99,7 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const maxSize = 2 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    setErrorMessage("Agency logo must be smaller than 2 MB.");
+    setErrorMessage("logoTooLarge");
     event.target.value = "";
     return;
   }
@@ -178,7 +180,7 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
     });
 
   if (uploadError) {
-    setErrorMessage(`Logo upload failed: ${uploadError.message}`);
+    setErrorMessage("logoUploadError");
     setSaving(false);
     return;
   }
@@ -196,12 +198,12 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
       .eq("id", user.id);
 
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("updateError");
       setSaving(false);
       return;
     }
 
-    setSuccessMessage("Profile updated successfully.");
+    setSuccessMessage("successMessage");
     setSaving(false);
 
     setTimeout(() => {
@@ -219,7 +221,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
         <div className="mx-auto max-w-3xl px-6 py-16">
           <p className="text-gray-600">
-            Loading your profile...
+            {t("loading")}
+
           </p>
         </div>
       </main>
@@ -237,11 +240,13 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
           <div className="flex items-start justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">
-                Edit profile
+                {t("title")}
+
               </h1>
 
               <p className="mt-2 text-gray-600">
-                Update your FasoHome profile information.
+                {t("description")}
+
               </p>
             </div>
 
@@ -249,7 +254,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
               href="/profile"
               className="font-semibold text-green-700 hover:underline"
             >
-              Back
+              {t("back")}
+
             </Link>
           </div>
 
@@ -257,7 +263,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
           <form onSubmit={handleUpdate} className="mt-8 space-y-5">
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Full name
+                {t("fullName")}
+
               </span>
 
               <input
@@ -271,7 +278,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Email
+                {t("email")}
+
               </span>
 
               <input
@@ -284,7 +292,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Phone number
+                {t("phoneNumber")}
+
               </span>
 
               <input
@@ -298,7 +307,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                WhatsApp number
+                {t("whatsappNumber")}
+
               </span>
 
               <input
@@ -311,7 +321,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Account type
+                {t("accountType")}
+
               </span>
 
               <select
@@ -324,15 +335,18 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
                 className={inputStyles}
               >
                 <option value="buyer">
-                  Buyer
+                  {t("buyer")}
+
                 </option>
 
                 <option value="owner">
-                  Property owner
+                  {t("owner")}
+
                 </option>
 
                 <option value="agency">
-                  Real estate agency
+                  {t("agency")}
+
                 </option>
               </select>
             </label>
@@ -341,30 +355,34 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
               <div className="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6">
                 <div className="mb-6">
                   <h2 className="text-xl font-bold text-gray-900">
-                    Agency information
+                    {t("agencyInformation")}
+
                   </h2>
 
                   <p className="mt-1 text-sm text-gray-600">
-                    Information about your real estate agency.
+                    {t("agencyInformationDescription")}
+
                   </p>
                 </div>
 
                 <div className="space-y-5">
                   <div className="rounded-xl border border-green-200 bg-white p-5">
   <p className="font-semibold text-gray-700">
-    Agency logo
+    {t("agencyLogo")}
+
   </p>
 
   <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
     {(logoPreview || profile?.agency_logo_url) ? (
       <img
         src={logoPreview || profile?.agency_logo_url || ""}
-        alt="Agency logo"
+        alt={t("agencyLogo")}
         className="h-24 w-24 rounded-xl border border-gray-200 object-contain p-2"
       />
     ) : (
       <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 text-center text-xs text-gray-500">
-        No logo
+        {t("noLogo")}
+
       </div>
     )}
 
@@ -377,14 +395,16 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
       />
 
       <p className="mt-2 text-xs text-gray-500">
-        PNG, JPG or WebP. Maximum size: 2 MB.
+        {t("logoHint")}
+
       </p>
     </div>
   </div>
 </div>
                   <label className="block">
                     <span className="font-semibold text-gray-700">
-                      Agency name
+                      {t("agencyName")}
+
                     </span>
 
                     <input
@@ -392,14 +412,15 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
                       name="agencyName"
                       required
                       defaultValue={profile?.agency_name ?? ""}
-                      placeholder="Example: FasoHome Realty"
+                      placeholder={t("agencyNamePlaceholder")}
                       className={inputStyles}
                     />
                   </label>
 
                   <label className="block">
                     <span className="font-semibold text-gray-700">
-                      Agency phone
+                      {t("agencyPhone")}
+
                     </span>
 
                     <input
@@ -413,7 +434,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
                   <label className="block">
                     <span className="font-semibold text-gray-700">
-                      Agency WhatsApp
+                      {t("agencyWhatsapp")}
+
                     </span>
 
                     <input
@@ -427,41 +449,44 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
                   <label className="block">
                     <span className="font-semibold text-gray-700">
-                      Agency address
+                      {t("agencyAddress")}
+
                     </span>
 
                     <input
                       type="text"
                       name="agencyAddress"
                       defaultValue={profile?.agency_address ?? ""}
-                      placeholder="Example: Ouagadougou, Burkina Faso"
+                      placeholder={t("agencyAddressPlaceholder")}
                       className={inputStyles}
                     />
                   </label>
 
                   <label className="block">
                     <span className="font-semibold text-gray-700">
-                      Agency description
+                      {t("agencyDescription")}
+
                     </span>
 
                     <textarea
                       name="agencyDescription"
                       rows={5}
                       defaultValue={profile?.agency_description ?? ""}
-                      placeholder="Tell customers about your agency..."
+                      placeholder={t("agencyDescriptionPlaceholder")}
                       className={inputStyles}
                     />
                   </label>
 
                   <div className="rounded-lg bg-white p-4">
                     <p className="text-sm font-semibold text-gray-700">
-                      Verification status
+                      {t("verificationStatus")}
+
                     </p>
 
                     <p className="mt-1 text-sm text-gray-600">
                       {profile?.is_verified
-                        ? "✓ Verified agency"
-                        : "Not verified yet"}
+                        ? t("verified")
+                        : t("notVerified")}
                     </p>
                   </div>
                 </div>
@@ -470,13 +495,13 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
             {errorMessage && (
               <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-                {errorMessage}
+                {t(errorMessage)}
               </div>
             )}
 
             {successMessage && (
               <div className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
-                {successMessage}
+                {t(successMessage)}
               </div>
             )}
 
@@ -485,7 +510,8 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
                 href="/profile"
                 className="rounded-lg border border-gray-300 px-6 py-3 text-center font-semibold text-gray-700 hover:bg-gray-50"
               >
-                Cancel
+                {t("cancel")}
+
               </Link>
 
               <button
@@ -493,7 +519,7 @@ const [logoPreview, setLogoPreview] = useState<string | null>(null);
                 disabled={saving}
                 className="rounded-lg bg-green-700 px-6 py-3 font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {saving ? "Saving..." : "Save changes"}
+                {saving ? t("saving") : t("saveChanges")}
               </button>
             </div>
           </form>

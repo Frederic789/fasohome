@@ -1,41 +1,48 @@
+
 "use client";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import Header from "../components/Header";
 import { supabase } from "../lib/supabase";
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations("ForgotPassword");
+
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [hasError, setHasError] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
 
   async function handleReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setLoading(true);
-    setErrorMessage("");
-    setSuccessMessage("");
+    setHasError(false);
+    setIsSuccess(false);
 
     const formData = new FormData(event.currentTarget);
-    const email = formData.get("email") as string;
+    const email = (formData.get("email") as string).trim();
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
 
-    if (error) {
-      setErrorMessage(error.message);
+      if (error) {
+        console.error("Password reset error:", error.message);
+        setHasError(true);
+        return;
+      }
+
+      setIsSuccess(true);
+    } catch (error) {
+      console.error("Password reset error:", error);
+      setHasError(true);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setSuccessMessage(
-      "Password reset email sent. Check your inbox and follow the link."
-    );
-
-    setLoading(false);
   }
 
   return (
@@ -45,17 +52,17 @@ export default function ForgotPasswordPage() {
       <section className="mx-auto max-w-lg px-6 py-14">
         <div className="rounded-2xl bg-white p-8 shadow-sm">
           <h1 className="text-3xl font-bold text-gray-900">
-            Reset your password
+            {t("title")}
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Enter the email address associated with your FasoHome account.
+            {t("description")}
           </p>
 
           <form onSubmit={handleReset} className="mt-8 space-y-5">
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Email address
+                {t("email")}
               </span>
 
               <input
@@ -63,20 +70,26 @@ export default function ForgotPasswordPage() {
                 name="email"
                 required
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={t("emailPlaceholder")}
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-700"
               />
             </label>
 
-            {errorMessage && (
-              <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-                {errorMessage}
+            {hasError && (
+              <div
+                role="alert"
+                className="rounded-lg bg-red-50 p-4 text-sm text-red-700"
+              >
+                {t("errorMessage")}
               </div>
             )}
 
-            {successMessage && (
-              <div className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
-                {successMessage}
+            {isSuccess && (
+              <div
+                role="status"
+                className="rounded-lg bg-green-50 p-4 text-sm text-green-700"
+              >
+                {t("successMessage")}
               </div>
             )}
 
@@ -85,7 +98,7 @@ export default function ForgotPasswordPage() {
               disabled={loading}
               className="w-full rounded-lg bg-green-700 px-6 py-4 font-bold text-white hover:bg-green-800 disabled:opacity-60"
             >
-              {loading ? "Sending..." : "Send reset link"}
+              {loading ? t("sending") : t("sendResetLink")}
             </button>
           </form>
 
@@ -94,7 +107,7 @@ export default function ForgotPasswordPage() {
               href="/login"
               className="font-semibold text-green-700 hover:underline"
             >
-              Back to sign in
+              {t("backToLogin")}
             </Link>
           </div>
         </div>

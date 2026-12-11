@@ -1,57 +1,76 @@
+
 "use client";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+
 import Header from "../components/Header";
 import { supabase } from "../lib/supabase";
 
 export default function SignupPage() {
+  const t = useTranslations("Signup");
+
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const [errorMessage, setErrorMessage] = useState<
+    "" | "passwordTooShort" | "signupError"
+  >("");
 
   async function handleSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (loading) return;
+
     setLoading(true);
-    setMessage("");
+    setIsSuccess(false);
     setErrorMessage("");
 
     const form = event.currentTarget;
     const formData = new FormData(form);
 
-    const fullName = formData.get("fullName") as string;
-    const email = formData.get("email") as string;
+    const fullName = (formData.get("fullName") as string).trim();
+    const email = (formData.get("email") as string).trim();
     const password = formData.get("password") as string;
-    const phoneNumber = formData.get("phoneNumber") as string;
-    const whatsappNumber = formData.get("whatsappNumber") as string;
+    const phoneNumber = (formData.get("phoneNumber") as string).trim();
+    const whatsappNumber = (formData.get("whatsappNumber") as string).trim();
     const accountType = formData.get("accountType") as string;
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          phone_number: phoneNumber,
-          whatsapp_number: whatsappNumber,
-          account_type: accountType,
-        },
-      },
-    });
-
-    if (error) {
-      setErrorMessage(error.message);
+    if (password.length < 8) {
+      setErrorMessage("passwordTooShort");
       setLoading(false);
       return;
     }
 
-    setMessage(
-      "Account created successfully. Please check your email to confirm your account."
-    );
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            phone_number: phoneNumber,
+            whatsapp_number: whatsappNumber,
+            account_type: accountType,
+          },
+        },
+      });
 
-    form.reset();
-    setLoading(false);
+      if (error) {
+        console.error("Signup error:", error.message);
+        setErrorMessage("signupError");
+        return;
+      }
+
+      setIsSuccess(true);
+      form.reset();
+    } catch (error) {
+      console.error("Signup error:", error);
+      setErrorMessage("signupError");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -61,44 +80,45 @@ export default function SignupPage() {
       <section className="mx-auto max-w-xl px-6 py-12">
         <div className="rounded-2xl bg-white p-8 shadow-sm">
           <h1 className="text-3xl font-bold text-gray-900">
-            Create your FasoHome account
+            {t("title")}
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Create an account to list properties, save homes, and manage your
-            profile.
+            {t("description")}
           </p>
 
           <form onSubmit={handleSignup} className="mt-8 space-y-5">
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Full name
+                {t("fullName")}
               </span>
 
               <input
                 type="text"
                 name="fullName"
                 required
+                autoComplete="name"
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
               />
             </label>
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Email
+                {t("email")}
               </span>
 
               <input
                 type="email"
                 name="email"
                 required
+                autoComplete="email"
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
               />
             </label>
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Password
+                {t("password")}
               </span>
 
               <input
@@ -106,19 +126,25 @@ export default function SignupPage() {
                 name="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
               />
+
+              <p className="mt-2 text-sm text-gray-500">
+                {t("passwordHint")}
+              </p>
             </label>
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Phone number
+                {t("phoneNumber")}
               </span>
 
               <input
                 type="tel"
                 name="phoneNumber"
                 required
+                autoComplete="tel"
                 placeholder="+226 70 00 00 00"
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
               />
@@ -126,7 +152,10 @@ export default function SignupPage() {
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                WhatsApp number
+                {t("whatsappNumber")}{" "}
+                <span className="font-normal text-gray-500">
+                  ({t("optional")})
+                </span>
               </span>
 
               <input
@@ -139,7 +168,7 @@ export default function SignupPage() {
 
             <label className="block">
               <span className="font-semibold text-gray-700">
-                Account type
+                {t("accountType")}
               </span>
 
               <select
@@ -148,28 +177,34 @@ export default function SignupPage() {
                 className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-3"
               >
                 <option value="buyer">
-                  Buyer
+                  {t("buyer")}
                 </option>
 
                 <option value="owner">
-                  Property owner
+                  {t("owner")}
                 </option>
 
                 <option value="agent">
-                  Real estate agent
+                  {t("agent")}
                 </option>
               </select>
             </label>
 
             {errorMessage && (
-              <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-                {errorMessage}
+              <div
+                role="alert"
+                className="rounded-lg bg-red-50 p-4 text-sm text-red-700"
+              >
+                {t(errorMessage)}
               </div>
             )}
 
-            {message && (
-              <div className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
-                {message}
+            {isSuccess && (
+              <div
+                role="status"
+                className="rounded-lg bg-green-50 p-4 text-sm text-green-700"
+              >
+                {t("successMessage")}
               </div>
             )}
 
@@ -178,17 +213,17 @@ export default function SignupPage() {
               disabled={loading}
               className="w-full rounded-lg bg-green-700 px-6 py-4 font-bold text-white hover:bg-green-800 disabled:opacity-60"
             >
-              {loading ? "Creating account..." : "Create account"}
+              {loading ? t("creating") : t("createAccount")}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-gray-600">
-            Already have an account?{" "}
+            {t("alreadyHaveAccount")}{" "}
             <Link
               href="/login"
               className="font-semibold text-green-700 hover:underline"
             >
-              Sign in
+              {t("signIn")}
             </Link>
           </p>
         </div>
